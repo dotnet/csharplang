@@ -4,6 +4,7 @@ All schedule items must have a public issue or checked-in proposal that can be l
 
 ## Schedule ASAP
 
+- [Guarded initialization](https://github.com/dotnet/csharplang/blob/2953efdcdd5198376d21cc60712248a86fe6a8b9/proposals/guarded-initialization.md) (jnm2)
 
 ## Schedule when convenient
 
