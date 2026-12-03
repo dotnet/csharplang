@@ -4,8 +4,6 @@ All schedule items must have a public issue or checked-in proposal that can be l
 
 ## Schedule ASAP
 
-- [Guarded initialization](https://github.com/dotnet/csharplang/blob/2953efdcdd5198376d21cc60712248a86fe6a8b9/proposals/guarded-initialization.md) (jnm2)
-
 ## Schedule when convenient
 
 - [Labeled `break` and `continue` Statements](https://github.com/dotnet/csharplang/blob/c4ec6fb60c2e174b1abb6c019f22bb15b9b13f6c/proposals/labeled-break-continue.md) (CyrusNajmabadi) Finalize specification.
@@ -16,7 +14,6 @@ All schedule items must have a public issue or checked-in proposal that can be l
 - [Collection expression spread optimization question](https://github.com/dotnet/csharplang/issues/10178) (Rikki)
 - [Ref and ref-like parameters of async methods](https://github.com/dotnet/csharplang/blob/c623e9fb9e2c1a61da95cd8d2768117a1c358247/proposals/async-method-ref-parameters.md) (jnm2)
 - [Mixed object and collection initializers](https://github.com/dotnet/csharplang/blob/main/proposals/mixed-object-and-collection-initializers.md) (CyrusNajmabadi)
-- Triage (working set)
 
 ## Recurring topics
 
@@ -33,7 +30,11 @@ All schedule items must have a public issue or checked-in proposal that can be l
 
 ### Mon Dec 14, 2026
 
-### Mon Dec 7, 2026
+- Triage (finish working set)
+
+### Mon Dec 7, 2026 (1 hour)
+
+- [Guarded initialization](https://github.com/dotnet/csharplang/blob/2953efdcdd5198376d21cc60712248a86fe6a8b9/proposals/guarded-initialization.md) (jnm2)
 
 ### Mon Nov 30, 2026
 
