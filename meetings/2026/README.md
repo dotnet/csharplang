@@ -36,11 +36,13 @@ All schedule items must have a public issue or checked-in proposal that can be l
 
 - [Guarded initialization](https://github.com/dotnet/csharplang/blob/2953efdcdd5198376d21cc60712248a86fe6a8b9/proposals/guarded-initialization.md) (jnm2)
 
+## C# Language Design Notes for 2026
+
 ### Mon Nov 30, 2026
 
-- [Discriminated unions](https://github.com/dotnet/csharplang/tree/main/proposals/discriminated-unions) (Cyrus)
+[C# Language Design Meeting for November 30, 2026](https://github.com/dotnet/csharplang/blob/main/meetings/2026/LDM-2026-11-30.md)
 
-## C# Language Design Notes for 2026
+- Discriminated unions
 
 ### Mon Nov 2, 2026
 
