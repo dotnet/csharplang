@@ -32,27 +32,19 @@ Update the *case_types* production to allow attributes before each case type:
      ;
 ```
 
-### Lowering
+### Binding and Emit
 
-Attributes on a case type are applied to the parameter of its synthesized union constructor.
+Attributes on a `case_type` are applied to the parameter of its synthesized union constructor.
 The default attribute target is `param`; an explicit `param:` target is also permitted.
-Attribute binding and validation follow the same rules as for an explicitly declared constructor parameter.
 
-For example:
+Binding scope for the attributes matches the scope used to bind `case_type`s:
+- Type parameters of the union type are in scope
+- Members of union type are not in scope
+- Constructor parameter synthesized by compiler for the `case_type` is not in scope. Even inside a `nameof`.
 
-```csharp
-public union Pet([A] Cat, [B] Dog);
-```
+Attribute validation follow the same rules as for an explicitly declared constructor parameter with the
+following restrictions:
+- `Optional`, `DefaultParameterValue`, `DecimalConstant` and `DateTimeConstant` attributes are disallowed
+to prevent ability to make the `case_type` parameter optional.
+- `NotNull` attribute is disallowed as well because synthesized constructor doesn't enforce it.
 
-Lowers to:
-
-```csharp
-[Union]
-public struct Pet : IUnion
-{
-    public Pet([A] Cat value) => Value = value;
-    public Pet([B] Dog value) => Value = value;
-
-    public object? Value { get; }
-}
-```
