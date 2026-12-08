@@ -32,11 +32,13 @@ All schedule items must have a public issue or checked-in proposal that can be l
 
 - Triage (finish working set)
 
-### Mon Dec 7, 2026 (1 hour)
-
-- [Guarded initialization](https://github.com/dotnet/csharplang/blob/2953efdcdd5198376d21cc60712248a86fe6a8b9/proposals/guarded-initialization.md) (jnm2)
-
 ## C# Language Design Notes for 2026
+
+### Mon Dec 7, 2026
+
+[C# Language Design Meeting for December 7, 2026](https://github.com/dotnet/csharplang/blob/main/meetings/2026/LDM-2026-12-07.md)
+
+- Guarded initialization
 
 ### Mon Nov 30, 2026
 
