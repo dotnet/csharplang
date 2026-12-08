@@ -42,7 +42,7 @@ Binding scope for the attributes matches the scope used to bind `case_type`s:
 - Members of union type are not in scope
 - Constructor parameter synthesized by compiler for the `case_type` is not in scope. Even inside a `nameof`.
 
-Attribute validation follow the same rules as for an explicitly declared constructor parameter with the
+Attribute validation follows the same rules as for an explicitly declared constructor parameter with the
 following restrictions:
 - `Optional`, `DefaultParameterValue`, `DecimalConstant` and `DateTimeConstant` attributes are disallowed
 to prevent ability to make the `case_type` parameter optional.
