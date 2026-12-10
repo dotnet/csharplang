@@ -155,6 +155,8 @@ No semantics about these operators change; they still continue to mean exactly t
 
 The [fixed statement][fixed-statement] moves to [§13](https://github.com/dotnet/csharpstandard/blob/draft-v8/standard/statements.md), with references to `unsafe` contexts removed.
 
+Under the new LangVersion, declaring a pointer to a managed type no longer produces a warning.
+
 Function pointers are not yet incorporated into the main C# specification, but they are similarly affected; everything but function pointer invocation is moved into the standard specification.
 A function pointer invocation expression must always occur in an `unsafe` context.
 
@@ -209,6 +211,7 @@ The corresponding csharpstandard update is in [§15.15.1 Async functions > Gener
 
 For certain predefined types, `sizeof` has always been constant and safe ([§12.8.19][sizeof-const]) and that remains unchanged.
 For other types, `sizeof` used to require unsafe context ([§24.6.9][sizeof-unsafe]) but is now safe regardless of opt-in to the updated memory safety rules.
+Under the new LangVersion, `sizeof` of a managed type no longer produces a warning.
 
 ### Overriding, inheritance, and implementation
 
@@ -612,12 +615,16 @@ there would be no real impact to either, which could give adopters more confiden
 > [!NOTE]
 > If we decide to keep the ability to have `unsafe` lambdas, we need to update this proposal to include a syntax change to allow lambdas to be declared `unsafe` in the first place.
 
-### Pointers to managed types
+### (answered) Pointers and sizeof with managed types
 
 C# 11 [allows pointers to managed types with a warning][csharp-11-unsafe-changes].
-Should we relax that warning for address-of operations?
+Should we remove that warning under Preview LangVersion?
 We think the problem is only when the user dereferences such pointer, which falls under normal unsafe evolution rules.
-But what about `sizeof`?
+And `sizeof` for managed types is just the size of a pointer which is already safe (e.g., via `IntPtr.Size`).
+
+See also https://github.com/dotnet/roslyn/issues/86648.
+
+Answer: yes, remove the warning under Preview LangVersion (via [simple LDM decision](../Simple-LDM-Decisions.md) thread from 2026-12-03).
 
 ### `stackalloc` as initialized
 
