@@ -25,8 +25,7 @@ The [target-typed generic type inference](target-typed-generic-type-inference.md
 ## Detailed design
 [design]: #detailed-design
 
-This proposal depends on the
-[generalized generic type inference](https://github.com/dotnet/csharplang/blob/ed20eea13c0e655b907e8a8054553ecee62eb0aa/proposals/generalized-type-inference.md) reformulation of the generic type inference framework.
+This proposal depends on the [generalized generic type inference](generalized-type-inference.md) reformulation of the generic type inference framework.
 
 A full draft of the corresponding spec changes is in [MadsTorgersen/csharpstandard#9](https://github.com/MadsTorgersen/csharpstandard/pull/9) and updates [§12.6.3 Type inference](https://github.com/dotnet/csharpstandard/blob/alpha-v12/standard/expressions.md#1263-type-inference). This proposal explains the design rather than duplicating that full specification change.
 
