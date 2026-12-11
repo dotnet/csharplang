@@ -5,17 +5,14 @@ Champion issue: [#9626](https://github.com/dotnet/csharplang/issues/9626)
 ## Summary
 [summary]: #summary
 
-Generic type inference may take a target type into account when ordinary binding cannot select a method or constructor. For instance, given:
+Generic type inference may take a target type into account when ordinary binding cannot select a method. For instance, given:
 
 ```csharp
 public static class MyCollection
 {
     public static MyCollection<T> Create<T>() { ... }
 }
-public class MyCollection<T> : IEnumerable<T>
-{
-    public MyCollection() { ... }
-}
+public class MyCollection<T> : IEnumerable<T> { ... }
 ```
 
 We would allow the `Create` method to be called without type arguments when they can be inferred from a target type:
@@ -25,38 +22,34 @@ We would allow the `Create` method to be called without type arguments when they
 IEnumerable<string> c = MyCollection.Create();
 ```
 
-The proposal also combines with [inference for constructor calls](https://github.com/dotnet/csharplang/blob/main/proposals/inference-for-constructor-calls.md) to provide target types to type-inferred constructor calls:
-
-```csharp
-// 'T' = 'string' inferred from target type
-IEnumerable<string> c = new MyCollection();
-```
-
 ## Motivation
 [motivation]: #motivation
 
-Generic constructors and factory methods often need explicit type arguments, even when the information is clear from the target type. That's because generic type inference only takes arguments into account, not target types.
+Generic factory methods often need explicit type arguments, even when the information is clear from the target type. That's because generic type inference only takes arguments into account, not target types.
 
 ## Detailed design
 [design]: #detailed-design
 
-A full draft specification is at [MadsTorgersen/csharpstandard#5](https://github.com/MadsTorgersen/csharpstandard/pull/5).
+A full draft of the specification changes is at [MadsTorgersen/csharpstandard#10](https://github.com/MadsTorgersen/csharpstandard/pull/10).
 
-The proposal introduces a notion of ***target-aware binding*** to constructs that support type inference. If regular candidate selection fails, later conversion to a type `T` can try binding again with `T` as a target type, flowing it to type inference and allowing other candidates to become applicable.
+The proposal builds on the shared bounds mechanics proposed in [target-derived generic type inference](target-derived-generic-type-inference.md).
+
+Aspects of the proposal are specified somewhat independently from the specific scenario of method invocations, in anticipation of being relied on also by [inference-for-constructor-calls](inference-for-constructor-calls.md).
+
+The proposal introduces a notion of ***target-aware binding*** to method invocations. If regular candidate selection fails, later conversion to a type `T` can try binding again with `T` as a target type, flowing it to type inference and allowing other candidates to become applicable.
 
 The approach has the following components:
 
-- Method invocations and object creation expressions where regular candidate selection fails get the new [classification](https://github.com/MadsTorgersen/csharpstandard/blob/d63468e7fb9a9e1da5ae7284a1d738068421ce2f/standard/expressions.md#122-expression-classifications) of ***target-dependent expression***.
+- Method invocations where regular candidate selection fails get the newly defined classification of ***target-dependent expression***.
 - A new ***target-typing conversion*** from a target-dependent expression `E` to a type `T` attempts to do target-aware binding of `E` with the target type `T` and convert a successfully bound value to `T`. A similar path exists for reference targets.
-- Only method invocations and object creation expressions offer a route for ***target-aware binding***. It differs from regular binding only in that the target type `T` is used to give generic candidates another chance at successful inference.
-- When a target type is given to generic type inference, inferences are made from it to introduce additional bounds on type parameters.
+- Target-aware binding differs from regular binding only in that the target type `T` is supplied along with the argument expressions to the shared target-derived inference rules.
 - No other uses are made of a target type - specifically it is not used to pre-filter candidates based on return type.
 - A target-dependent expression produces a binding-time error unless a target-typing conversion or binding to a reference target succeeds.
-
+- For a value target, a by-reference result participates in inference as a value and is read before conversion. For a reference target, the result must be an identity-compatible variable with the required writability.
 
 ### Example
 
-In the `MyCollection` example above, binding `Create()` without a target fails because there are no bounds for `T`, so the invocation is classified as target-dependent. A target-typing conversion to `IEnumerable<string>` then attempts target-aware binding, where, for the `Create<T>` candidate an *upper-bound inference* is made from `IEnumerable<string>` to the method's result type, `MyCollection<T>`. Because `IEnumerable<out T>` is covariant in `T`, this leads to an upper bound of `string` for `T`. Inference chooses `string`, the invocation produces `MyCollection<string>`, and that result converts successfully to `IEnumerable<string>`.
+In the `MyCollection` example above, binding `Create()` without a target fails because there are no bounds for `T`, so the invocation is classified as target-dependent. A target-typing conversion to `IEnumerable<string>` then attempts target-aware binding. The shared target-derived inference rules infer `T` as `string` from the target and the method's result type. The invocation produces `MyCollection<string>`, and that result converts successfully to `IEnumerable<string>`.
 
 ### Nested inference
 
@@ -115,7 +108,7 @@ Each of these changes would increase the scope of the feature, and also likely t
 
 ### Target-typing unification
 
-Many expression forms and classifications are already "target-typed" today, in that they get their meaning through specific conversions, not primarily their intrinsic information. Examples include anonymous functions and (non-invoked) method groups, tuple literals, conditional expressions, `null` and `default` literals. Even another syntactic form of object creation expressions, `new(...)` without a type, is target typed! Each of these is "ad-hoc", in that it doesn't participate in a shared spec-level concept or mechanism of "target typing".
+Many expression forms and classifications are already "target-typed" today, in that they get their meaning through specific conversions, not primarily their intrinsic information. Examples include anonymous functions, tuple literals, conditional expressions, `null` and `default` literals. Even another syntactic form of object creation expressions, `new(...)` without a type, is target typed! Each of these is "ad-hoc", in that it doesn't participate in a shared spec-level concept or mechanism of "target typing".
 
 It's possible that we could gain simplification and generality by attempting a broader unification of the new target-typing scheme proposed here with the existing ones. However, I tried very hard to do this, and found that the differences were too significant, the benefits of sharing outweighed by an overload of new concepts and numerous exceptions and special cases. That does not rule this out as a future endeavor, but I found that it hindered more than helped in specifying this particular proposal.
 
@@ -127,7 +120,3 @@ It's possible that we could gain simplification and generality by attempting a b
 Whenever more conversions to a type are allowed to succeed, more candidate methods having that type as an argument type may become applicable, possibly changing the outcome of overload resolution.
 
 However, because of the conservative nature of the feature design, I haven't been able to come up with a concrete breaking scenario. It's worth keeping an eye out for, though!
-
-### Method group conversion
-
-As currently specified, conversion of a method group to a delegate type immediately uses the delegate's return type as a target type. That has not really been thought through, though. A more conscious decision should be made.
