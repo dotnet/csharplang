@@ -25,16 +25,16 @@ Option<string> option = new Some("Hello"); // Some<string>
 
 Today `Some<string>` must be written explicitly or hidden behind a factory method even though the argument and target contain the required type information.
 
-The [type groups proposal](https://github.com/dotnet/csharplang/pull/10310) supplies the same-name types considered by object creation. The [generalized inference proposal](https://github.com/dotnet/csharplang/pull/10311) supplies the shared inference mechanism. The existing [target-typed generic type inference](target-typed-generic-type-inference.md) proposal owns target-derived behavior.
-
 ## Detailed design
 [design]: #detailed-design
 
-The authoritative specification changes are in [csharpstandard#3](https://github.com/MadsTorgersen/csharpstandard/pull/3). They update [§12.6.3 Type inference](https://github.com/dotnet/csharpstandard/blob/alpha-v12/standard/expressions.md#1263-type-inference) and [§12.8.17.2 Object creation expressions](https://github.com/dotnet/csharpstandard/blob/alpha-v12/standard/expressions.md#128172-object-creation-expressions).
+A full draft of the specification changes is at [MadsTorgersen/csharpstandard#3](https://github.com/MadsTorgersen/csharpstandard/pull/3). They update [§12.6.3 Type inference](https://github.com/dotnet/csharpstandard/blob/alpha-v12/standard/expressions.md#1263-type-inference) and [§12.8.17.2 Object creation expressions](https://github.com/dotnet/csharpstandard/blob/alpha-v12/standard/expressions.md#128172-object-creation-expressions). The changes are summarized below.
+
+The proposal builds on [generalized type inference](generalized-type-inference.md) which enables type inference for language constructs other than methods, the [type groups](type-groups.md) proposal which provides lookup for type names regardless of generic arity, and the [target-typed generic type inference](target-typed-generic-type-inference.md) proposal which adds target-typed inference to methods but also specifies many of the underlying target-typing mechanics relied on in this proposal.
 
 ### Syntax and lookup
 
-Object creation accepts the `type_group` defined by the type groups proposal. Lookup can therefore produce accessible same-name types of different arities. An explicitly bound type, including the implied type of `new()`, produces a singleton group.
+Object creation accepts a `type_group` as defined by the type groups proposal. Lookup can therefore produce accessible same-name types of different arities. An explicitly bound type, including the implied type of `new()`, produces a singleton group and works as usual.
 
 Lookup completes before constructors are considered. Constructor binding operates on the resulting group.
 
@@ -45,12 +45,19 @@ For each accessible constructor of each unbound generic type in the group, infer
 - the containing type's type parameters;
 - the constructor parameter types and corresponding object-creation arguments;
 - the containing type with its type parameters as the result type; and
-- the target type of the object creation, if any.
+- the target type supplied during target-aware binding, if any.
 
 This supports inference from the target alone or together with arguments:
 
 ```csharp
-Box<string> box = new Box();             // Box<string>
+public class MyCollection<T> : IEnumerable<T>
+{
+    public MyCollection() { ... }
+}
+
+// 'T' = 'string' inferred from target type
+IEnumerable<string> c = new MyCollection();
+
 IEnumerable<string> list = new C(5);     // C<string, int>
 ```
 
@@ -64,17 +71,24 @@ After substitution, the constructed containing type and constructed types in the
 
 Candidates from every bound and unbound type in the group form one set. A bound non-generic type is not tried before unbound generic types. Type-group lookup deliberately preserves types of different arities for one later binding operation, just as method-group lookup preserves methods for overload resolution.
 
-Normal overload resolution selects the best constructor using substituted parameter types. For better-function-member rules, a constructor of a generic or non-generic type is treated like a generic or non-generic method, respectively; the containing type's parameters and inferred arguments stand in for method type parameters and arguments.
+Normal overload resolution selects the best constructor using substituted parameter types. For better-function-member rules, a constructor of a generic or non-generic type is treated like a generic or non-generic method, respectively: the containing type's parameters and inferred arguments stand in for method type parameters and arguments.
 
-No applicable candidate or no unique best candidate is a binding-time error. The result type is the type containing the selected constructor, with inferred arguments substituted. Selecting a struct's implicit default constructor produces the default value of that constructed struct type.
+No applicable candidate or no unique best candidate causes regular binding to fail as described below. The result type is the type containing the selected constructor, with inferred arguments substituted. Selecting a struct's implicit default constructor produces the default value of that constructed struct type.
 
 Object and collection initializer contents are processed after constructor selection and do not contribute inference bounds. Dynamically bound object creation continues to require a singleton group containing a bound class or struct type.
+
+### Target-aware binding
+
+Object creation expressions are added to the set of expression forms that support ***target-aware binding***, as defined by the [target-typed generic type inference](target-typed-generic-type-inference.md) proposal. Target-aware binding means that if regular candidate selection fails, later conversion to a type `T` can try binding again with `T` as a target type, flowing that type to type inference and allowing other candidates to become applicable.
+
+Object creation uses that mechanism when regular candidate selection leaves no candidate or no unique best constructor: the expression is deemed ***target-dependent***, and target-aware binding supplies the target type to constructor inference.
 
 ## Compatibility
 
 - An accessible same-name generic type can add candidates to an existing object creation, changing the selected constructor or making the expression ambiguous.
 - Type-group lookup can find same-arity types that previous arity-specific lookup did not consider together, making lookup ambiguous before constructor selection.
 - Target-derived bounds can change an argument-only inference result, allow a new candidate, or conflict with argument-derived bounds.
+- Target-aware binding can make a previously invalid conversion succeed, affecting enclosing overload resolution.
 - Adding a same-name generic type can make dynamic construction invalid because dynamic construction requires a singleton bound type group.
 
 ## Alternatives
