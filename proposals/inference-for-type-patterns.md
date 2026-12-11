@@ -36,7 +36,7 @@ This is particularly noticeable in generic hierarchies, where a pattern often te
 
 A full draft specification is at [MadsTorgersen/csharpstandard#7](https://github.com/MadsTorgersen/csharpstandard/pull/7). The proposal is summarized below.
 
-The proposal builds on [`type groups`](type-groups.md) for looking up type names independently of generic arity, on behavior-neutral [generalized generic type inference](generalized-type-inference.md), and on [target-derived generic type inference](target-derived-generic-type-inference.md) for the mechanics of supplying a target type to generic type inference.
+The proposal builds on [`type groups`](type-groups.md) for looking up type names independently of generic arity, and on [target-derived generic type inference](target-derived-generic-type-inference.md) for the mechanics of supplying a target type to generic type inference.
 
 ### Pattern types
 
