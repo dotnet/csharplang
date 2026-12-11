@@ -34,18 +34,20 @@ This is particularly noticeable in generic hierarchies, where a pattern often te
 ## Detailed design
 [design]: #detailed-design
 
-A full draft specification is at [MadsTorgersen/csharpstandard#7](https://github.com/MadsTorgersen/csharpstandard/pull/7).
+A full draft specification is at [MadsTorgersen/csharpstandard#7](https://github.com/MadsTorgersen/csharpstandard/pull/7). The proposal is summarized below.
+
+The proposal builds on [`type groups`](type-groups.md) for looking up type names independently of generic arity, on behavior-neutral [generalized generic type inference](generalized-type-inference.md), and on [target-derived generic type inference](target-derived-generic-type-inference.md) for the mechanics of supplying a target type to generic type inference.
 
 ### Pattern types
 
-Every pattern form that contains a type uses a shared `pattern_type` production, which wraps `type_group`. This covers declaration patterns, type patterns, typed positional patterns, and typed property patterns.
+Every pattern form that contains a type uses a shared `pattern_type` production, which wraps a `type_group`. This covers declaration patterns, type patterns, typed positional patterns, and typed property patterns.
 
-A type group resolves to one or more bound and unbound candidate types. Its bound types are considered directly, while each unbound generic type `C<X₁...Xᵥ>` is considered by applying [generalized type inference](https://github.com/dotnet/csharplang/blob/main/proposals/target-typed-generic-type-inference.md) with:
+A type group resolves to one or more bound and unbound candidate types. Its bound types are considered directly, while each unbound generic type `C<X₁...Xᵥ>` is considered by applying generic type inference with:
 
 - the type parameters and constraints of `C<X₁...Xᵥ>`;
 - empty parameter and argument lists;
 - `C<X₁...Xᵥ>` as the result type; and
-- the static type of the pattern input as the target type.
+- the static type of the pattern input supplied directly as the target type.
 
 Each bound type or successfully inferred constructed type is a candidate only if it is permitted in the containing pattern form and is pattern-compatible with the input type. Candidate selection then proceeds as follows:
 
@@ -72,8 +74,3 @@ Type group lookup as currently defined can in rare cases shadow a non-generic ty
 [alternatives]: #alternatives
 
 We only do inference with the incoming expression type as a target type, leading to an upper-bound inference. However, pattern types are valid both if they convert to the incoming type *and* the other way around. We could consider *also* attempting a lower-bound inference, maybe as a fallback.
-
-## Open questions
-[open]: #open-questions
-
-None.
