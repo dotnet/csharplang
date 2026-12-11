@@ -1,16 +1,11 @@
 # Type groups
 
-Champion issue: none dedicated yet; tracked provisionally under [#9627](https://github.com/dotnet/csharplang/issues/9627).
-
 ## Summary
 [summary]: #summary
 
-A *type group* contains the accessible types with a given name across all generic arities.
+A *type group* represents the accessible types with a given name across all generic arities.
 
-## Motivation
-[motivation]: #motivation
-
-Consider a family of types:
+Given
 
 ```csharp
 namespace Widgets
@@ -21,14 +16,25 @@ namespace Widgets
 }
 ```
 
-Ordinary lookup of `Widgets.Queue`, `Widgets.Queue<>`, or `Widgets.Queue<,>` knows the arity from the written type arguments. [Constructor inference](https://github.com/dotnet/csharplang/pull/10312) does not: lookup must find the candidate types before [generic inference](https://github.com/dotnet/csharplang/pull/10311) can determine their type arguments.
+A lookup of the type group name `Queue` in `Widgets` would produce the set of unbound types `Queue`, `Queue<T>` and `Queue<T1, T2>`.
 
-A type group separates those operations. Like member lookup that produces a method group, type-group-name lookup gathers same-name declarations and a later operation selects among them.
+## Motivation
+[motivation]: #motivation
+
+Proposals like [Inference for constructor calls](inference-for-constructor-calls.md) and [Inference for type patterns](inference-for-type-patterns.md) apply generic type inference to generic *types* rather than generic *methods*.
+
+This means we need to be able to lookup type names regardless of their generic "arity" - their number of type parameters. In the current specification there is no mechanism for that - any type name lookup is performed for a specific arity.
+
+For methods, this is handled by "method groups", which are sets of methods with the same name, but different signatures, found by member lookup for e.g. simple names and member access expressions. This proposal introduces an equivalent notion of "type groups" and a corresponding lookup mechanism.
+
+The above-mentioned proposals can then build on that to get a set of candidate types, to which they can apply their construct-specific type-inference and selection logic.
 
 ## Detailed design
 [design]: #detailed-design
 
-The normative changes are in [csharpstandard PR #2](https://github.com/MadsTorgersen/csharpstandard/pull/2). They add type-group-name lookup to [§7.8 Namespace and type names](https://github.com/dotnet/csharpstandard/blob/alpha-v12/standard/basic-concepts.md#78-namespace-and-type-names), and type groups to [§8.4 Constructed types](https://github.com/dotnet/csharpstandard/blob/alpha-v12/standard/types.md#84-constructed-types). The grammar additions below summarize those changes.
+The proposal adds type-group-name lookup to [§7.8 Namespace and type names](https://github.com/dotnet/csharpstandard/blob/alpha-v12/standard/basic-concepts.md#78-namespace-and-type-names), and type groups to [§8.4 Constructed types](https://github.com/dotnet/csharpstandard/blob/alpha-v12/standard/types.md#84-constructed-types).
+
+A full draft of the corresponding spec changes is in [MadsTorgersen/csharpstandard#2](https://github.com/MadsTorgersen/csharpstandard/pull/2). The changes are summarized below.
 
 ### Type group names
 
@@ -40,9 +46,9 @@ The normative changes are in [csharpstandard PR #2](https://github.com/MadsTorge
 +     ;
 ```
 
-A *type_group_name* is resolved like a *namespace_or_type_name*, except that one lookup considers all generic arities and produces a set of accessible unbound types. The set contains at most one type of each arity.
+A *type_group_name* is resolved like a *namespace_or_type_name*, except that a single lookup, detailed below, considers all generic arities and produces a set of accessible unbound types. The set contains at most one type of each arity.
 
-For the example above, `Widgets.Queue` produces the three declarations `Widgets.Queue`, `Widgets.Queue<T>`, and `Widgets.Queue<T1, T2>`. Different arities coexist; none hides another.
+For the example above, `Widgets.Queue` produces the three declarations `Widgets.Queue`, `Widgets.Queue<T>`, and `Widgets.Queue<T1, T2>`. Once a set of type declarations has been found at a given level of nesting, lookup terminates. Thus, "inner" type declarations of any arity will shadow even "outer" declarations with other arities.
 
 ### Type groups
 
@@ -57,15 +63,19 @@ A *type* produces a singleton type group. A *type_group_name* produces the set f
 
 When both alternatives recognize the same text, *type_group_name* is preferred. Thus `Widgets.Queue` denotes the whole family in a type-group context even when the non-generic `Widgets.Queue` exists.
 
-This proposal does not change an existing grammar context to accept a type group. [Constructor inference](https://github.com/dotnet/csharplang/pull/10312) is the first consumer.
+A consumer that needs type arguments applies the behavior-neutral inference machinery from [generalized generic type inference](generalized-type-inference.md) after type-group lookup.
 
 ### Lookup
 
-Type-group-name lookup is one lookup across arities, not independent ordinary lookups combined afterward. For an unqualified name, it follows the existing lexical and import order: type parameters, nested types from the innermost containing type outward, and namespace scopes from the innermost namespace to the global namespace. At each namespace scope, directly declared entities and aliases precede imported types. Lookup stops at the first non-empty result.
+Type-group-name lookup is one lookup across arities, not independent ordinary lookups combined afterward.
 
-A blocking result still stops lookup even when it cannot form a type group. A namespace, type parameter, or alias for a constructed type therefore prevents lookup from continuing to same-name types in an outer scope. If the first result contains anything other than unbound types, the *type_group_name* is invalid. An alias for a non-generic type can form a singleton group.
+For an unqualified identifier, it follows the same lexical and import order as for *type_name*s: type parameters, nested types from the innermost containing type outward, and namespace scopes from the innermost namespace to the global namespace. At each namespace scope, directly declared entities and aliases precede imported types.
 
-For `N.I`, `N` is resolved first. A namespace contributes its directly contained entities named `I`; a class, struct, or interface contributes accessible nested types named `I` from itself and its bases. For `A::I`, the alias `A` must identify a namespace. As above, the result is valid only when every resulting entity is an accessible unbound type.
+Lookup stops at the first non-empty result. To minimize differences with *type_name* lookup, namespaces with the same name cause an error rather than being ignored.
+
+For `N.I` where identifiers are accessed off of a *namespace_or_type_name*, `N` is resolved first. A namespace contributes its directly contained entities named `I`; a class, struct, or interface contributes accessible nested types named `I` from itself and its bases. For `A::I`, the alias `A` must identify a namespace. As above, the result is valid only when every resulting entity is an accessible unbound type.
+
+This mirrors how method groups work, and prevents "spooky action at a distance" where an added or changed declaration further out can invalidate results found closer to the point of usage. However, it can also be a source of breaking changes for constructs adopting this feature.
 
 ### Ambiguity and nested hiding
 
@@ -83,7 +93,7 @@ namespace South { class Queue<T> { } }
 
 The ambiguity is diagnosed during lookup rather than left for a consumer to resolve through inference or applicability.
 
-For nested types, a declaration hides a base declaration only at the same arity:
+A nested type declaration hides a base declaration only at the same arity:
 
 ```csharp
 class Base
@@ -109,23 +119,18 @@ For each arity, the declaration in the most derived type wins. If no same-arity 
 
 The analogy is limited to the separation of lookup from later binding. A method group may contain several methods with the same parameter count; a type group contains at most one declaration per arity. Same-arity ambiguity is a lookup error, not a candidate-selection question.
 
-### Scope
-
-This proposal defines type-group syntax, lookup, and formation. It does not define generic inference, constructor candidates, applicability, betterness, or overload resolution. Those mechanisms are defined by the [generalized inference](https://github.com/dotnet/csharplang/pull/10311) and [constructor inference](https://github.com/dotnet/csharplang/pull/10312) proposals.
-
 ## Compatibility
 
 Type groups alone change no programs because this proposal does not add them to an existing grammar context.
 
-A consuming feature can change lookup and candidate behavior. In particular, a nearer declaration of any arity can stop cross-arity lookup where an existing arity-specific lookup would continue, and additional arities can introduce candidates or ambiguity. Each consumer must account for that impact.
+However, when a consuming feature changes to use type-group-based instead of arity-specific lookup, behavior may change in some cases. In particular, a nearer declaration of any arity can stop cross-arity lookup where an existing arity-specific lookup would continue. Each consuming feature must account for that impact.
 
 ## Alternatives
 [alternatives]: #alternatives
 
-- **Consumer-specific lookup:** Each consumer could define its own cross-arity lookup, but then aliases, accessibility, hiding, ambiguity, and stopping rules could differ between consumers.
-- **Lookup once per arity:** Combining independent ordinary lookups would allow a lookup for one arity to pass a nearer declaration of another arity, contrary to the single name lookup defined here.
-- **Prefer a non-generic type:** Recognizing a type group only when ordinary lookup fails would prevent `Queue<T>` from participating whenever `Queue` also exists.
-- **Defer same-arity ambiguity:** Letting consumers distinguish same-arity declarations through applicability would make name lookup consumer-dependent.
+- **Lookup once per arity:** Combining independent ordinary lookups would allow a lookup for one arity to pass a nearer declaration of another arity, contrary to the single name lookup defined here. As a downside, there are infinitely many possible arities to try, so the implementation would have to be smart about that.
+- **Prefer a non-generic type:** Recognizing a type group only when ordinary lookup fails would prevent `Queue<T>` from participating whenever `Queue` also exists. This would be less breaking but also less analogous with method group lookup.
+- **Defer same-arity ambiguity:** Letting consumers distinguish same-arity declarations through applicability would make name lookup consumer-dependent. Since such consumer logic is likely to use type inference based on e.g. inheritance relationships with types in the context, it is likely that this could work. However, it would increase differences with arity-specific lookup. Most importantly, it would mean that some situations could be resolvable with type inference even as explicitly passing type arguments would be ambiguous. Of course this raises the possibility of disambiguating even bound types via context. At the end of the day, people shouldn't have ambiguous generic types in the first place, so throwing effort at that scenario seems low-value.
 
 ## Open questions
 [open]: #open-questions
