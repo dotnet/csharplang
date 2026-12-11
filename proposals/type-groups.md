@@ -1,5 +1,7 @@
 # Type groups
 
+Champion issue: [dotnet/csharplang#10458](https://github.com/dotnet/csharplang/issues/10458)
+
 ## Summary
 [summary]: #summary
 
