@@ -2,7 +2,7 @@
 
 Champion issue: <https://github.com/dotnet/csharplang/issues/10411>
 
-*This proposal builds on the [unions](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-15.0/unions.md) proposal and generalized type inference.*
+*This proposal builds on the [unions](csharp-15.0/unions.md) proposal and [generalized generic type inference](generalized-type-inference.md).*
 
 ## Summary
 [summary]: #summary
@@ -21,6 +21,12 @@ Inference should follow the same type relationship that makes the case relevant:
 ## Detailed design
 [design]: #detailed-design
 
+A full draft of the corresponding specification changes is in
+[MadsTorgersen/csharpstandard#8](https://github.com/MadsTorgersen/csharpstandard/pull/8) and updates
+[§12.6.3.11 Lower-bound inferences](https://github.com/dotnet/csharpstandard/blob/alpha-v12/standard/expressions.md#126311-lower-bound-inferences) and
+[§12.6.3.12 Upper-bound inferences](https://github.com/dotnet/csharpstandard/blob/alpha-v12/standard/expressions.md#126312-upper-bound-inferences).
+The relevant additions are shown below.
+
 When lower-bound inference targets a union type, it selects a unique case type which can be made to match the source type by substituting types for unfixed type variables. Inference then continues from the source type to that case type.
 
 Conversely, when upper-bound inference starts from a union type, it selects a unique case type which the target type can be made to match by substituting types for unfixed type variables. Inference then continues from that case type to the target type.
@@ -29,7 +35,7 @@ The case selection test admits identity and the inheritance or interface relatio
 
 ### Lower-bound inference
 
-The following bullet is added to [§12.6.3.11 Lower-bound inferences](https://github.com/dotnet/csharpstandard/blob/draft-v8/standard/expressions.md#126311-lower-bound-inferences).
+The following bullet is added to [§12.6.3.11 Lower-bound inferences](https://github.com/dotnet/csharpstandard/blob/alpha-v12/standard/expressions.md#126311-lower-bound-inferences).
 
 **Bold** indicates text being added to the existing specification.
 
@@ -42,7 +48,7 @@ The following bullet is added to [§12.6.3.11 Lower-bound inferences](https://gi
 
 ### Upper-bound inference
 
-The following bullet is added to [§12.6.3.12 Upper-bound inferences](https://github.com/dotnet/csharpstandard/blob/draft-v8/standard/expressions.md#126312-upper-bound-inferences).
+The following bullet is added to [§12.6.3.12 Upper-bound inferences](https://github.com/dotnet/csharpstandard/blob/alpha-v12/standard/expressions.md#126312-upper-bound-inferences).
 
 > An *upper-bound inference from* a type `U` *to* a type `V` is made as follows:
 >
@@ -84,7 +90,7 @@ Option<int> option = CreateSome(); // T is inferred as int
 
 Target-typed generic type inference makes an upper-bound inference from `Option<int>` to `Some<T>`. The unique matching case is `Some<int>`, so upper-bound inference recurses from `Some<int>` to `Some<T>` and infers `T` as `int`.
 
-The same relationship is available to type-pattern inference:
+The same relationship is available to [type-pattern inference](inference-for-type-patterns.md):
 
 ```csharp
 if (option is Some some)
@@ -135,12 +141,6 @@ Multiple possible substitutions for one case type do not count as multiple match
 
 This is an improvement to inference and can therefore change binding of existing source code. New bounds can make a previously inapplicable overload candidate applicable, change which inferred type is selected, introduce an overload-resolution ambiguity, or cause an inference which previously succeeded to fail. The frequency and practical impact of those changes require investigation.
 
-### Conversion precedence
-
-The proposed inference mirrors union conversions, and if successful would often be followed by a case type being successfully converted to a union type. However, user defined conversions can shadow union conversions and take precedence, even where union/case type inference has been applied.
-
-We could accept this, try to limit inference to when a union conversion would not be shadowed (very gnarly!) or perhaps rethink the precedence order between user-defined conversions and union conversions.
-
 ## Alternatives
 [alternatives]: #alternatives
 
@@ -150,3 +150,11 @@ None.
 [open]: #open-questions
 
 The practical compatibility impact on existing source code remains to be measured.
+
+### [Resolved] Conversion precedence
+
+The proposed inference mirrors union conversions, and if successful would often be followed by a case type being successfully converted to a union type. However, user-defined conversions can shadow union conversions and take precedence, even where union/case type inference has been applied.
+
+We could accept this, try to limit inference to when a union conversion would not be shadowed (very gnarly!) or perhaps rethink the precedence order between user-defined conversions and union conversions.
+
+**Resolution:** Leave conversion precedence unchanged and watch for concrete problems with the interaction between inference and user-defined conversions. [LDM-2026-10-12](https://github.com/dotnet/csharplang/blob/main/meetings/2026/LDM-2026-10-12.md#inference-between-union-and-case-types)
