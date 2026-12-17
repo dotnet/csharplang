@@ -70,7 +70,7 @@ The [`closed` modifier](#exhaustiveness-and-evolution) fixes the set of cases. D
 
 This example uses `enum struct` for value-type semantics. [`enum class`](#enum-class-translation) provides reference-type semantics with the same case construction and pattern syntax.
 
-`Parse("42")` relies on [target-typed generic type inference](https://github.com/dotnet/csharplang/blob/madstorgersen-target-typing-proposal/proposals/target-typed-generic-type-inference.md), which is not specific to data-carrying enums, to infer `T` from `Option<int>`. The `.Some(...)` and `.None` forms depend on the [contextual syntax extensions](https://github.com/dotnet/csharplang/blob/main/proposals/discriminated-unions/union-enum-common.md#contextual-construction-and-inference), avoiding the need to repeat the enclosing enum type.
+`Parse("42")` relies on [target-typed generic type inference](../target-typed-generic-type-inference.md), which is not specific to data-carrying enums, to infer `T` from `Option<int>`. The `.Some(...)` and `.None` forms depend on the [contextual syntax extensions](https://github.com/dotnet/csharplang/blob/main/proposals/discriminated-unions/union-enum-common.md#contextual-construction-and-inference), avoiding the need to repeat the enclosing enum type.
 
 ## Declarations
 
@@ -389,6 +389,6 @@ Parameterized cases use `N(...)` or `N(...) = default`. The former shares its pr
 
 ### Inference from a Known Case Type
 
-We would likely want to extend [union-case type inference](https://github.com/dotnet/csharplang/pull/10355) to cover `enum struct` cases. Existing method inference does not follow the compiler-generated user-defined conversions, so `Use(Option<int>.Some(42))` cannot infer `T` for a method `Use<T>(Option<T> value)`.
+We would likely want to extend [union-case type inference](../union-case-type-inference.md) to cover `enum struct` cases. Existing method inference does not follow the compiler-generated user-defined conversions, so `Use(Option<int>.Some(42))` cannot infer `T` for a method `Use<T>(Option<T> value)`.
 
 Until that extension is designed, `enum struct` callers can write `Use<int>(Option<int>.Some(42))` or pass a value already typed as `Option<int>`.

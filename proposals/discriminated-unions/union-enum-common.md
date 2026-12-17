@@ -24,7 +24,7 @@ union Option<T>
 
 Their construction and pattern syntax is the same, so the use-site examples apply to both designs. The steps below identify which rules each shortened form needs, so compatibility can be checked as the related proposals evolve.
 
-The analysis follows the [revised target-typed generic inference draft](https://github.com/dotnet/csharplang/blob/madstorgersen-target-typing-proposal/proposals/target-typed-generic-type-inference.md): successful ordinary binding takes precedence over rebinding with a target. The related proposals remain in progress.
+The analysis follows [target-typed generic type inference](../target-typed-generic-type-inference.md): successful ordinary binding takes precedence over rebinding with a target.
 
 Inference starting from case arguments, including `Use(.Some(42))` without another source for the outer type argument, remains an [open question](https://github.com/dotnet/csharplang/blob/main/proposals/discriminated-unions/union-enum-common.md#inference-from-case-arguments).
 
@@ -61,11 +61,11 @@ Use(.None, 42);
 5. The target-typed member binding conversion makes `.None` acceptable for the first parameter without using the member name to select an overload. The second argument has an identity conversion. With this sole overload, `Use<int>` is selected.
 6. The first parameter supplies the target `Option<int>`. Binding `.None` then follows the known-target lookup above, producing the case value and converting it to the enclosing type.
 
-This ordering agrees with the revised draft's [nested-inference rules](https://github.com/dotnet/csharplang/blob/madstorgersen-target-typing-proposal/proposals/target-typed-generic-type-inference.md#nested-inference).
+This ordering agrees with the [nested-inference rules](../target-typed-generic-type-inference.md#nested-inference).
 
 ### Inference from a Known Case Type
 
-We expect this call to infer `T = int` for `union` if [union-case type inference](https://github.com/dotnet/csharplang/pull/10355) is adopted. For `enum class`, ordinary inference through the case's `Option<int>` base type already supplies `T = int`.
+We expect this call to infer `T = int` for `union` if [union-case type inference](../union-case-type-inference.md) is adopted. For `enum class`, ordinary inference through the case's `Option<int>` base type already supplies `T = int`.
 
 For `enum struct`, the corresponding inference remains an [open question](https://github.com/dotnet/csharplang/blob/main/proposals/discriminated-unions/data-carrying-enums.md#inference-from-a-known-case-type) because existing method inference does not follow its generated user-defined conversion.
 
@@ -386,10 +386,10 @@ var numbers = Message.Numbers(); // Values is an empty array
 
 ### Inference from Case Arguments
 
-We do not expect the following forms to infer their omitted type arguments under [generalized generic type inference](https://github.com/dotnet/csharplang/blob/madstorgersen-generalized-type-inference/proposals/generalized-type-inference.md) or the revised target-typed inference draft. Each needs additional rules:
+We do not expect the following forms to infer their omitted type arguments under [generalized generic type inference](../generalized-type-inference.md) or [target-typed generic type inference](../target-typed-generic-type-inference.md). Each needs additional rules:
 
 - `Option.Some(42)` needs lookup and inference of the containing type's omitted arguments. [Constructor-call inference](https://github.com/dotnet/csharplang/blob/main/proposals/inference-for-constructor-calls.md), tracked by [#9627](https://github.com/dotnet/csharplang/issues/9627), and the [updated proposal](https://github.com/dotnet/csharplang/pull/10312) with [type-group lookup](https://github.com/dotnet/csharplang/pull/10310) offer related machinery. Applying it to case construction syntax needs an explicit design.
-- `Use(.Some(42))`, for `Use<T>(Option<T> value)`, needs case lookup on a partially inferred target and gathering bounds from the case arguments. The [current nested-inference model](https://github.com/dotnet/csharplang/blob/madstorgersen-target-typing-proposal/proposals/target-typed-generic-type-inference.md#nested-inference) instead requires outer inference to complete before supplying a target to an inner expression that cannot bind independently.
+- `Use(.Some(42))`, for `Use<T>(Option<T> value)`, needs case lookup on a partially inferred target and gathering bounds from the case arguments. The [current nested-inference model](../target-typed-generic-type-inference.md#nested-inference) instead requires outer inference to complete before supplying a target to an inner expression that cannot bind independently.
 
 These forms differ from [inference from a known case type](https://github.com/dotnet/csharplang/blob/main/proposals/discriminated-unions/union-enum-common.md#inference-from-a-known-case-type): the case type is not yet available when inference needs to select it.
 
