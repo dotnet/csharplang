@@ -20,9 +20,13 @@ arguments.
 
 This generalization is built upon by the
 [constructor inference](inference-for-constructor-calls.md) and
-[type-pattern inference](inference-for-type-patterns.md) proposals to add type inference to other language construct.
+[type-pattern inference](inference-for-type-patterns.md) proposals to add type inference to other language constructs.
 
 In addition, [target-derived generic type inference](target-derived-generic-type-inference.md) and [target-typed generic type inference](target-typed-generic-type-inference.md) build on these mechanics to support target types impacting the result of type inference.
+
+Finally, the [generic type inference through union case types](union-case-type-inference.md)
+proposal builds on the same mechanics to extend lower-bound and upper-bound
+inference across union/case relationships.
 
 ## Detailed design
 [design]: #detailed-design
