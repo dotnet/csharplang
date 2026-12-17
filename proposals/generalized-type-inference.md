@@ -20,7 +20,7 @@ arguments.
 
 This generalization is built upon by the
 [constructor inference](inference-for-constructor-calls.md) and
-[type-pattern inference](inference-for-type-patterns.md) proposals to add type inference to other language construct.
+[type-pattern inference](inference-for-type-patterns.md) proposals to add type inference to other language constructs.
 
 In addition, [target-derived generic type inference](target-derived-generic-type-inference.md) and [target-typed generic type inference](target-typed-generic-type-inference.md) build on these mechanics to support target types impacting the result of type inference.
 
