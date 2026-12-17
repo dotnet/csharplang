@@ -17,13 +17,11 @@ var pair = Pair.Create("answer", 42);
 var pair = new Pair("answer", 42); // Pair<string, int>
 ```
 
-This is also needed when a generic case type is constructed through its generic base type:
+This is also useful (in conjunction with [generic type inference through union case types](union-case-type-inference.md)) when a generic case type is constructed with a union target type.
 
 ```csharp
 Option<string> option = new Some("Hello"); // Some<string>
 ```
-
-Inferring from the `Option<string>` target through the union/case relationship relies on [generic type inference through union case types](union-case-type-inference.md).
 
 Today `Some<string>` must be written explicitly or hidden behind a factory method even though the argument and target contain the required type information.
 
