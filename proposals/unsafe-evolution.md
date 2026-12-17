@@ -61,7 +61,6 @@ The following breaking changes can be observed when updating to a compiler imple
   - `unsafe` on a member now also marks it as *requires-unsafe*, meaning callers must be in an `unsafe` context and overrides cannot be `unsafe` if the base member is safe.
   - `unsafe` on a member or a type does not automatically introduce an `unsafe` context, meaning explicit `unsafe` blocks must be used around `unsafe` operations in member bodies and initializers.
   - [`extern` members](#extern) and [fields in types with explicit or extended layout, nonzero packing size, or nonzero size](#fields) require an explicit `unsafe`/`safe` keyword on the declaration.
-  - `stackalloc` under [certain conditions](#stack-allocation) requires an `unsafe` context.
   - `unsafe` modifier is an error on type declarations, static constructors, and destructors, because it does not have any effect.
 - Under a new langversion:
   - Lambda inference might consider more candidates, resulting in overload resolution [ambiguities](https://github.com/dotnet/roslyn/blob/8a40f5642f23bd941ec62d753ac7dbd7cc53dab5/docs/compilers/CSharp/Compiler%20Breaking%20Changes%20-%20DotNet%2011.md#pointer-types-no-longer-require-an-unsafe-context).
@@ -108,7 +107,7 @@ to support the `unsafe` feature. Much of what is currently considered conditiona
 unsafe in itself. [Pointer types][pointer-types-spec], [Fixed and moveable variables][fixed-and-moveable-variables], all [pointer expressions][pointer-expressions] (except for
 [pointer indirection][pointer-indirection], [pointer member access][pointer-member-access], and [pointer element access][pointer-element-access]), and [the `fixed` statement][fixed-statement]
 are all no longer considered `unsafe`, and exist in normal C# with no requirement to be used in an `unsafe` context. Similarly, declaring a [fixed size buffer][fixed-size-buffer-declarations] or
-an initialized [`stackalloc`][stack-allocation-spec] are also perfectly legal in safe C#. For all of these cases, it is only _accessing_ the memory that is unsafe.
+a [`stackalloc`][stack-allocation-spec] are also perfectly legal in safe C#. For all of these cases, it is only _accessing_ the memory that is unsafe.
 
 Importantly, these pointer relaxations apply **regardless of whether an assembly opts in** to the [updated memory safety rules](#metadata).
 Only operations that actually dereference or otherwise directly access pointed-to memory continue to require an `unsafe` context.
@@ -127,7 +126,6 @@ The following expressions require an `unsafe` context when used:
 * [Pointer element access][pointer-element-access]
 * Function pointer invocation
 * Element access on a fixed-size buffer
-* `stackalloc` under the conditions defined [below](#stack-allocation)
 
 In addition to these expressions, expressions and statements can also conditionally require an `unsafe` context if they depend on any symbol that is marked as `unsafe`. For example, calling a method
 that is *requires-unsafe* will cause the _invocation_expression_ to require an `unsafe` context. Statements with invocations embedded (such as `using`s, `foreach`, and similar) can also require an
@@ -157,6 +155,8 @@ No semantics about these operators change; they still continue to mean exactly t
 
 The [fixed statement][fixed-statement] moves to [§13](https://github.com/dotnet/csharpstandard/blob/draft-v8/standard/statements.md), with references to `unsafe` contexts removed.
 
+Under the new LangVersion, declaring a pointer to a managed type no longer produces a warning.
+
 Function pointers are not yet incorporated into the main C# specification, but they are similarly affected; everything but function pointer invocation is moved into the standard specification.
 A function pointer invocation expression must always occur in an `unsafe` context.
 
@@ -169,21 +169,7 @@ as the _primary_expression_ of an `element_access`; these are evaluated as a _po
 #### Stack allocation
 
 Again, the story for [stack allocation][stack-allocation-spec] is very similar to [pointers](#pointer-types). Converting a `stackalloc` to a pointer is no longer unsafe; it is the deference of that
-pointer that is unsafe. We do add one new rule, however:
-
-A _stackalloc_expression_ is unsafe if all of the following statements are true:
-
-* The _stackalloc_expression_ is being converted to a `Span<T>` or a `ReadOnlySpan<T>`.
-* The _stackalloc_expression_ does not have a _stackalloc_initializer_.
-* The _stackalloc_expression_ is used within a member that has `SkipLocalsInitAttribute` applied.
-
-In these contexts, the resulting stack space could have unknown memory contents, and it is being converted to a type that provides a safe wrapper around unmanaged memory access. This violates the
-contract of `Span<T>` and `ReadOnlySpan<T>`, and so must be subject to extra scrutiny by the author and reviewers of such code.
-
-Unlike other changes to `unsafe` rules which are relaxations, this is a tightening, and hence it applies only under opt-in to the updated memory safety rules to avoid a break.
-
-> [!NOTE]
-> This means that assigning a `stackalloc` to a pointer is _always_ safe, regardless of context.
+pointer that is unsafe.
 
 Note that a `stackalloc` of a managed type remains an error.
 
@@ -225,6 +211,7 @@ The corresponding csharpstandard update is in [§15.15.1 Async functions > Gener
 
 For certain predefined types, `sizeof` has always been constant and safe ([§12.8.19][sizeof-const]) and that remains unchanged.
 For other types, `sizeof` used to require unsafe context ([§24.6.9][sizeof-unsafe]) but is now safe regardless of opt-in to the updated memory safety rules.
+Under the new LangVersion, `sizeof` of a managed type no longer produces a warning.
 
 ### Overriding, inheritance, and implementation
 
@@ -420,6 +407,45 @@ An `unsafe_expression` establishes an `unsafe` context for evaluating its *expre
 
 The `unsafe` context established by an `unsafe_expression` does not extend beyond its closing parenthesis.
 
+##### Conversions
+
+An `unsafe_expression` does not change the unsafe context of a conversion applied to its result.
+An explicit conversion uses the context of its cast expression.
+An implicit conversion applied by an enclosing construct uses that construct's context,
+not the context introduced for evaluating the operand of the `unsafe_expression`.
+
+```cs
+class C
+{
+    public static unsafe implicit operator int(C value) => 0;
+
+    static void M(C value)
+    {
+        int x = unsafe(value);      // Error: the implicit conversion is outside the unsafe context.
+        int y = (int)unsafe(value); // Error: the cast is outside the unsafe context.
+        int z = unsafe((int)value); // Allowed: the cast is inside the unsafe context.
+    }
+}
+```
+
+The context of a conversion also applies to the constituent conversions and member invocations that perform it.
+These include conversions of the arms of a target-typed conditional or switch expression, tuple and collection element conversions, and invocations used to construct a target collection.
+For a collection type `Collection`, the conversion in `Collection c = unsafe([value]);`, including construction and element conversions, is outside the unsafe context.
+Writing `Collection c = unsafe((Collection)([value]));` places that conversion inside the unsafe context instead.
+
+> [!NOTE]
+> This follows the `checked`/`unchecked` conversion precedent. In an otherwise unchecked context:
+>
+> ```cs
+> int i = 300;
+> var x = ((byte, byte))checked((i, i)); // (44, 44): the cast and its element conversions are outside checked.
+> var y = checked(((byte, byte))(i, i)); // Throws OverflowException: the cast and its element conversions are inside checked.
+> ```
+>
+> The tuple operand being evaluated in a checked context does not make a conversion applied outside that context checked.
+> This follows from C# specification sections [12.8.20, The checked and unchecked operators](https://github.com/dotnet/csharpstandard/blob/draft-v8/standard/expressions.md#12820-the-checked-and-unchecked-operators)
+> and [10.3.6, Explicit tuple conversions](https://github.com/dotnet/csharpstandard/blob/draft-v8/standard/conversions.md#1036-explicit-tuple-conversions).
+
 #### Motivation and migration examples
 
 Several syntactic positions do not admit `unsafe` blocks at all, yet may contain subexpressions that call *requires-unsafe* members. Without `unsafe` expressions, migrating such code requires extracting the unsafe sub-expression into a helper local function or a temporary variable, or using a broader `unsafe` block than necessary, which obscures intent and increases verbosity.
@@ -589,12 +615,16 @@ there would be no real impact to either, which could give adopters more confiden
 > [!NOTE]
 > If we decide to keep the ability to have `unsafe` lambdas, we need to update this proposal to include a syntax change to allow lambdas to be declared `unsafe` in the first place.
 
-### Pointers to managed types
+### (answered) Pointers and sizeof with managed types
 
 C# 11 [allows pointers to managed types with a warning][csharp-11-unsafe-changes].
-Should we relax that warning for address-of operations?
+Should we remove that warning under Preview LangVersion?
 We think the problem is only when the user dereferences such pointer, which falls under normal unsafe evolution rules.
-But what about `sizeof`?
+And `sizeof` for managed types is just the size of a pointer which is already safe (e.g., via `IntPtr.Size`).
+
+See also https://github.com/dotnet/roslyn/issues/86648.
+
+Answer: yes, remove the warning under Preview LangVersion (via [simple LDM decision](../Simple-LDM-Decisions.md) thread from 2026-12-03).
 
 ### `stackalloc` as initialized
 
@@ -603,7 +633,10 @@ are undefined unless manually cleared or assigned. Do we consider this a spec bu
 
 ### `stackalloc` rule
 
-LDM should confirm the [`stackalloc` rule defined above](#stack-allocation) and whether it should apply regardless of opt-in like other pointer-related changes.
+Should an uninitialized `stackalloc` converted to a `Span<T>` or a `ReadOnlySpan<T>` require an `unsafe` context when affected by `SkipLocalsInitAttribute`?
+
+The working group temporarily [decided](https://github.com/dotnet/roslyn/issues/86293) to lift this previously-implemented restriction.
+This allows experimentation with the rest of the feature without deciding the broader policy on uninitialized memory.
 
 ### `AllowUnsafeBlocks`
 

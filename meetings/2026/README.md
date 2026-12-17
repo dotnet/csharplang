@@ -4,7 +4,6 @@ All schedule items must have a public issue or checked-in proposal that can be l
 
 ## Schedule ASAP
 
-
 ## Schedule when convenient
 
 - [Labeled `break` and `continue` Statements](https://github.com/dotnet/csharplang/blob/c4ec6fb60c2e174b1abb6c019f22bb15b9b13f6c/proposals/labeled-break-continue.md) (CyrusNajmabadi) Finalize specification.
@@ -15,7 +14,6 @@ All schedule items must have a public issue or checked-in proposal that can be l
 - [Collection expression spread optimization question](https://github.com/dotnet/csharplang/issues/10178) (Rikki)
 - [Ref and ref-like parameters of async methods](https://github.com/dotnet/csharplang/blob/c623e9fb9e2c1a61da95cd8d2768117a1c358247/proposals/async-method-ref-parameters.md) (jnm2)
 - [Mixed object and collection initializers](https://github.com/dotnet/csharplang/blob/main/proposals/mixed-object-and-collection-initializers.md) (CyrusNajmabadi)
-- Triage (working set)
 
 ## Recurring topics
 
@@ -24,22 +22,60 @@ All schedule items must have a public issue or checked-in proposal that can be l
 
 ## Schedule
 
+### Mon Jan 25, 2027
+
+### Mon Jan 11, 2027
+
+### Mon Jan 4, 2027
+
+### Mon Dec 14, 2026
+
+- Triage (finish working set)
+
+## C# Language Design Notes for 2026
+
+### Mon Dec 7, 2026
+
+[C# Language Design Meeting for December 7, 2026](https://github.com/dotnet/csharplang/blob/main/meetings/2026/LDM-2026-12-07.md)
+
+- Guarded initialization
+
 ### Mon Nov 30, 2026
 
-### Mon Nov 23, 2026
+[C# Language Design Meeting for November 30, 2026](https://github.com/dotnet/csharplang/blob/main/meetings/2026/LDM-2026-11-30.md)
 
-### Mon Nov 9, 2026
+- Discriminated unions
 
 ### Mon Nov 2, 2026
 
+[C# Language Design Meeting for November 2, 2026](https://github.com/dotnet/csharplang/blob/main/meetings/2026/LDM-2026-11-02.md)
+
+- Working set triage
+
 ### Mon Oct 12, 2026
+
+[C# Language Design Meeting for October 12, 2026](https://github.com/dotnet/csharplang/blob/main/meetings/2026/LDM-2026-10-12.md)
+
+- Inference for pattern types
+    - Generic and non-generic candidates
+    - Compatibility and open questions
+- Inference between union and case types
+- Final initializers
+    - Motivating scenarios
+    - Implementation and compatibility
+    - Scope and prioritization
 
 ### Mon Oct 5, 2026
 
-- Simple LDM decisions (Fred, Mads)
-- [Target typed generic inference](https://github.com/dotnet/csharplang/pull/10345) (Mads)
+[C# Language Design Meeting for October 5, 2026](https://github.com/dotnet/csharplang/blob/main/meetings/2026/LDM-2026-10-05.md)
 
-## C# Language Design Notes for 2026
+- Simple LDM decisions
+- Target-typed generic type inference
+    - Target-aware binding
+    - Nested inference
+    - Existing binding and candidate selection
+    - Interactions and open questions
+    - Scope and next steps
 
 ### Wed Aug 19, 2026
 
