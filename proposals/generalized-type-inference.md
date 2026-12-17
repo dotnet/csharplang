@@ -24,7 +24,7 @@ This generalization is built upon by the
 
 In addition, [target-derived generic type inference](target-derived-generic-type-inference.md) and [target-typed generic type inference](target-typed-generic-type-inference.md) build on these mechanics to support target types impacting the result of type inference.
 
-The [generic type inference through union case types](union-case-type-inference.md)
+Finally, the [generic type inference through union case types](union-case-type-inference.md)
 proposal builds on the same mechanics to extend lower-bound and upper-bound
 inference across union/case relationships.
 
