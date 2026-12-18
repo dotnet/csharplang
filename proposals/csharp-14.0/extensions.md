@@ -117,7 +117,7 @@ public static class Enumerable
     }
     extension<TSource>(IEnumerable<TSource> source) // extension members for IEnumerable<TSource>
     {
-        public IEnumerable<T> Where(Func<TSource, bool> predicate) { ... }
+        public IEnumerable<TSource> Where(Func<TSource, bool> predicate) { ... }
         public IEnumerable<TResult> Select<TResult>(Func<TSource, TResult> selector) { ... }
     }
     extension<TElement>(IEnumerable<TElement>) // static extension members for IEnumerable<TElement>
@@ -218,7 +218,7 @@ public static class Enumerable
     extension<TSource>(IEnumerable<TSource> source) // Generate compatible extension methods
     {
         public IEnumerable<TSource> Where(Func<TSource, bool> predicate) { ... }
-        public IEnumerable<TSource> Select<TResult>(Func<TSource, TResult> selector)  { ... }
+        public IEnumerable<TResult> Select<TResult>(Func<TSource, TResult> selector)  { ... }
     }
 }
 ```
@@ -233,7 +233,7 @@ public static class Enumerable
     public static IEnumerable<TSource> Where<TSource>(IEnumerable<TSource> source, Func<TSource, bool> predicate) { ... }
 
     [Extension]
-    public static IEnumerable<TSource> Select<TSource, TResult>(IEnumerable<TSource> source, Func<TSource, TResult> selector)  { ... }
+    public static IEnumerable<TResult> Select<TSource, TResult>(IEnumerable<TSource> source, Func<TSource, TResult> selector)  { ... }
 }
 ```
 
@@ -313,13 +313,13 @@ var query = strings.Select(s => s.Length); // extension invocation
 var query2 = strings.Select<string, int>(s => s.Length); // ... with explicit full set of type arguments
 
 var query3 = Enumerable.Select(strings, s => s.Length); // static method invocation
-var query4 = Enumerable.Where<string, int>(strings, s => s.Length); // ... with explicit full set of type arguments
+var query4 = Enumerable.Select<string, int>(strings, s => s.Length); // ... with explicit full set of type arguments
  
 public static class Enumerable
 {
     extension<TSource>(IEnumerable<TSource> source)
     {
-        public IEnumerable<TResult> Select<TResult>(Func<T, TResult> predicate) { ... }
+        public IEnumerable<TResult> Select<TResult>(Func<TSource, TResult> predicate) { ... }
     }
 }
 ```
@@ -334,12 +334,12 @@ E1.M();
 new object().M2(); // ambiguous
 E1.M2(new object());
 
-_ = _new object().P; // ambiguous
+_ = new object().P; // ambiguous
 _ = E1.get_P(new object());
 
 static class E1
 {
-    extension(object)
+    extension(object o)
     {
         public static void M() { }
         public void M2() { }
@@ -349,7 +349,7 @@ static class E1
 
 static class E2
 {
-    extension(object)
+    extension(object o)
     {
         public static void M() { }
         public void M2() { }
@@ -790,7 +790,7 @@ static class IEnumerableExtensions
 
     // Implementation for SumAsync
     [Extension]
-    public static int SumAsync(IAsyncEnumerable<int> values) { ... }
+    public static Task<int> SumAsync(IAsyncEnumerable<int> values) { ... }
 
     public static void Method2() { ... }
 }
