@@ -7,7 +7,7 @@ Champion issue: https://github.com/dotnet/csharplang/issues/9246
 ## Summary
 [summary]: #summary
 
-Support optional and named arguments in method calls in `Expression` trees
+Support omitting optional arguments and using in-position named arguments in method calls in `Expression` trees.
 
 ## Motivation
 [motivation]: #motivation
@@ -38,7 +38,7 @@ e = (a, i) => a.Contains(i, comparer: null); // error CS0853: expression tree ma
 ## Detailed design
 [design]: #design
 
-Remove the error reporting for these cases in `Expression` trees, and allow the existing method call rewriting to handle optional and named arguments.
+Allow the existing method call rewriting to supply default values for omitted optional arguments and to handle named arguments supplied in their corresponding parameter positions. A named argument supplied out of position is still an error (CS9307). This includes a named argument that follows an omitted optional argument.
 
 ## Drawbacks
 [drawbacks]: #drawbacks
